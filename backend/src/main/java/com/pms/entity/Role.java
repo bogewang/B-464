@@ -1,0 +1,35 @@
+package com.pms.entity;
+
+import com.baomidou.mybatisplus.annotation.TableName;
+import com.pms.common.BaseEntity;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+/**
+ * 角色实体
+ */
+@Data
+@EqualsAndHashCode(callSuper = true)
+@TableName("sys_role")
+public class Role extends BaseEntity {
+
+    /**
+     * 角色名称
+     */
+    private String name;
+
+    /**
+     * 角色描述
+     */
+    private String description;
+
+    /**
+     * 排序
+     */
+    private Integer sort;
+
+    /**
+     * 状态 0-禁用 1-启用
+     */
+    private Integer status;
+}
