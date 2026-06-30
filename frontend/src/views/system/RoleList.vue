@@ -88,6 +88,7 @@
       v-model="permDialogVisible"
       title="分配权限"
       width="500px"
+      @opened="onPermDialogOpened"
     >
       <div class="perm-assign">
         <p class="assign-info">为角色 <strong>{{ currentRole.name }}</strong> 分配权限：</p>
@@ -95,9 +96,9 @@
           ref="treeRef"
           :data="permissionTree"
           show-checkbox
+          check-strictly
           node-key="id"
           :props="{ label: 'name', children: 'children' }"
-          :default-checked-keys="selectedPermissions"
           :default-expand-all="true"
         />
       </div>
@@ -220,6 +221,12 @@ const handleAssignPermissions = async (row) => {
   }
 }
 
+const onPermDialogOpened = () => {
+  if (treeRef.value && selectedPermissions.value.length > 0) {
+    treeRef.value.setCheckedKeys(selectedPermissions.value)
+  }
+}
+
 // 提交表单
 const handleSubmit = async () => {
   const valid = await formRef.value.validate().catch(() => false)
@@ -248,10 +255,8 @@ const handleSubmitPermissions = async () => {
   assigning.value = true
   try {
     const checkedKeys = treeRef.value.getCheckedKeys()
-    const halfCheckedKeys = treeRef.value.getHalfCheckedKeys()
-    const allKeys = [...checkedKeys, ...halfCheckedKeys]
     
-    await roleApi.assignPermissions(currentRole.value.id, allKeys)
+    await roleApi.assignPermissions(currentRole.value.id, checkedKeys)
     ElMessage.success('权限分配成功')
     permDialogVisible.value = false
   } catch (error) {

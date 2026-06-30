@@ -2,16 +2,6 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { authApi } from '../api'
 
-const PERMISSION_CHILDREN = {
-  system: ['user', 'role', 'permission']
-}
-
-const PERMISSION_PARENTS = {
-  user: 'system',
-  role: 'system',
-  permission: 'system'
-}
-
 export const useUserStore = defineStore('user', () => {
   const user = ref(null)
   const roles = ref([])
@@ -26,14 +16,24 @@ export const useUserStore = defineStore('user', () => {
 
   const permissionCodes = computed(() => permissions.value.map(p => p.code))
 
+  const permissionMap = computed(() => {
+    const map = {}
+    const walk = (list) => {
+      if (!list) return
+      for (const p of list) {
+        map[p.code] = p
+        if (p.children) walk(p.children)
+      }
+    }
+    walk(permissions.value)
+    return map
+  })
+
   const hasPermission = (code) => {
     if (isAdmin.value) return true
-    const codes = permissionCodes.value
-    if (codes.includes(code)) return true
-    const parent = PERMISSION_PARENTS[code]
-    if (parent && codes.includes(parent)) return true
-    const children = PERMISSION_CHILDREN[code]
-    if (children && children.some(c => codes.includes(c))) return true
+    if (permissionCodes.value.includes(code)) return true
+    const perm = permissionMap.value[code]
+    if (perm && perm.children) return true
     return false
   }
 

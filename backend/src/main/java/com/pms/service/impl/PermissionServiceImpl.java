@@ -44,7 +44,8 @@ public class PermissionServiceImpl extends ServiceImpl<PermissionMapper, Permiss
         if (roleIds == null || roleIds.isEmpty()) {
             return new ArrayList<>();
         }
-        return baseMapper.findPermissionsByRoleIds(roleIds);
+        List<Permission> allPermissions = baseMapper.findPermissionsByRoleIds(roleIds);
+        return buildTree(allPermissions);
     }
 
     @Override
@@ -122,22 +123,28 @@ public class PermissionServiceImpl extends ServiceImpl<PermissionMapper, Permiss
         log.info("权限删除成功: id={}", id);
     }
 
-    /**
-     * 构建权限树
-     */
     private List<Permission> buildTree(List<Permission> permissions) {
         if (permissions == null || permissions.isEmpty()) {
             return new ArrayList<>();
         }
 
-        // 按父ID分组
         Map<Long, List<Permission>> parentMap = permissions.stream()
                 .collect(Collectors.groupingBy(p -> p.getParentId() != null ? p.getParentId() : 0L));
 
-        // 获取根节点
         List<Permission> roots = parentMap.getOrDefault(0L, new ArrayList<>());
 
-        // 递归设置子节点（这里简化处理，实际可以添加children字段）
+        for (Permission root : roots) {
+            root.setChildren(buildChildren(root.getId(), parentMap));
+        }
+
         return roots;
+    }
+
+    private List<Permission> buildChildren(Long parentId, Map<Long, List<Permission>> parentMap) {
+        List<Permission> children = parentMap.getOrDefault(parentId, new ArrayList<>());
+        for (Permission child : children) {
+            child.setChildren(buildChildren(child.getId(), parentMap));
+        }
+        return children.isEmpty() ? null : children;
     }
 }
