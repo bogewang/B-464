@@ -93,12 +93,12 @@ public class AuthController {
      * 获取当前用户信息
      */
     @GetMapping("/info")
-    public Result<Map<String, Object>> getUserInfo(@RequestParam(required = false) String username) {
+    public Result<Map<String, Object>> getUserInfo(@RequestParam(required = false) String username,
+                                                   @RequestHeader(value = "Authorization", required = false) String authHeader) {
         log.info("获取用户信息: username={}", username);
 
-        // 默认返回admin用户信息
         if (username == null || username.isEmpty()) {
-            username = "admin";
+            return Result.error("用户名不能为空");
         }
 
         User user = userService.findByUsername(username);
@@ -110,12 +110,10 @@ public class AuthController {
         user.setPassword(null);
         result.put("user", user);
 
-        // 获取用户角色
         List<Long> roleIds = userService.getUserRoleIds(user.getId());
         List<Role> roles = roleService.listByIds(roleIds);
         result.put("roles", roles);
 
-        // 获取用户权限
         List<Permission> permissions = permissionService.getPermissionsByRoleIds(roleIds);
         result.put("permissions", permissions);
 

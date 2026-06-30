@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '../stores/user'
+import { ElMessage } from 'element-plus'
 
 // 路由配置
 const routes = [
@@ -25,7 +26,7 @@ const routes = [
         path: 'dashboard',
         name: 'Dashboard',
         component: () => import('../views/Dashboard.vue'),
-        meta: { title: '仪表盘', icon: 'Odometer' }
+        meta: { title: '仪表盘', icon: 'Odometer', permission: 'dashboard' }
       },
       {
         path: 'profile',
@@ -37,37 +38,37 @@ const routes = [
         path: 'project',
         name: 'Project',
         component: () => import('../views/project/ProjectList.vue'),
-        meta: { title: '项目管理', icon: 'Folder' }
+        meta: { title: '项目管理', icon: 'Folder', permission: 'project' }
       },
       {
         path: 'file',
         name: 'File',
         component: () => import('../views/file/FileList.vue'),
-        meta: { title: '文件管理', icon: 'Document' }
+        meta: { title: '文件管理', icon: 'Document', permission: 'file' }
       },
       {
         path: 'system',
         name: 'System',
         redirect: '/system/user',
-        meta: { title: '系统管理', icon: 'Setting' },
+        meta: { title: '系统管理', icon: 'Setting', permission: 'system' },
         children: [
           {
             path: 'user',
             name: 'User',
             component: () => import('../views/system/UserList.vue'),
-            meta: { title: '用户管理', icon: 'User' }
+            meta: { title: '用户管理', icon: 'User', permission: 'user' }
           },
           {
             path: 'role',
             name: 'Role',
             component: () => import('../views/system/RoleList.vue'),
-            meta: { title: '角色管理', icon: 'UserFilled' }
+            meta: { title: '角色管理', icon: 'UserFilled', permission: 'role' }
           },
           {
             path: 'permission',
             name: 'Permission',
             component: () => import('../views/system/PermissionList.vue'),
-            meta: { title: '权限管理', icon: 'Lock' }
+            meta: { title: '权限管理', icon: 'Lock', permission: 'permission' }
           }
         ]
       }
@@ -86,8 +87,30 @@ const router = createRouter({
   routes
 })
 
+// 查找第一个有权限的路由
+const findFirstAccessibleRoute = (userStore, routes, parentPath = '') => {
+  for (const route of routes) {
+    const fullPath = parentPath + '/' + route.path
+    const normalizedPath = fullPath.replace(/\/+/g, '/')
+    
+    if (route.meta?.permission && !userStore.hasPermission(route.meta.permission)) {
+      continue
+    }
+    
+    if (route.children && route.children.length > 0) {
+      const childPath = findFirstAccessibleRoute(userStore, route.children, normalizedPath)
+      if (childPath) return childPath
+    }
+    
+    if (route.component && !route.meta?.public) {
+      return normalizedPath
+    }
+  }
+  return null
+}
+
 // 路由守卫
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   // 设置页面标题
   document.title = to.meta.title ? `${to.meta.title} - 项目文件管理系统` : '项目文件管理系统'
   
@@ -106,8 +129,26 @@ router.beforeEach((to, from, next) => {
   
   // 需要认证的页面
   if (!userStore.isLoggedIn) {
-    // 未登录，跳转到登录页
     next('/login')
+    return
+  }
+  
+  // 确保用户信息已加载
+  if (userStore.token && !userStore.user) {
+    try {
+      await userStore.fetchUserInfo()
+    } catch (error) {
+      userStore.logout()
+      next('/login')
+      return
+    }
+  }
+  
+  // 检查路由权限
+  if (to.meta?.permission && !userStore.hasPermission(to.meta.permission)) {
+    ElMessage.error('您没有访问该页面的权限')
+    const redirectPath = findFirstAccessibleRoute(userStore, routes) || '/dashboard'
+    next(redirectPath)
     return
   }
   

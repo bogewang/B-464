@@ -17,35 +17,35 @@
         text-color="#9ca3af"
         active-text-color="#ffffff"
       >
-        <el-menu-item index="/dashboard">
+        <el-menu-item v-if="userStore.hasPermission('dashboard')" index="/dashboard">
           <el-icon><Odometer /></el-icon>
           <template #title>仪表盘</template>
         </el-menu-item>
         
-        <el-menu-item index="/project">
+        <el-menu-item v-if="userStore.hasPermission('project')" index="/project">
           <el-icon><Folder /></el-icon>
           <template #title>项目管理</template>
         </el-menu-item>
         
-        <el-menu-item index="/file">
+        <el-menu-item v-if="userStore.hasPermission('file')" index="/file">
           <el-icon><Document /></el-icon>
           <template #title>文件管理</template>
         </el-menu-item>
         
-        <el-sub-menu index="/system">
+        <el-sub-menu v-if="userStore.hasPermission('system')" index="/system">
           <template #title>
             <el-icon><Setting /></el-icon>
             <span>系统管理</span>
           </template>
-          <el-menu-item index="/system/user">
+          <el-menu-item v-if="userStore.hasPermission('user')" index="/system/user">
             <el-icon><User /></el-icon>
             <template #title>用户管理</template>
           </el-menu-item>
-          <el-menu-item index="/system/role">
+          <el-menu-item v-if="userStore.hasPermission('role')" index="/system/role">
             <el-icon><UserFilled /></el-icon>
             <template #title>角色管理</template>
           </el-menu-item>
-          <el-menu-item index="/system/permission">
+          <el-menu-item v-if="userStore.hasPermission('permission')" index="/system/permission">
             <el-icon><Lock /></el-icon>
             <template #title>权限管理</template>
           </el-menu-item>
