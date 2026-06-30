@@ -49,9 +49,18 @@ const routes = [
       {
         path: 'system',
         name: 'System',
-        redirect: '/system/user',
         meta: { title: '系统管理', icon: 'Setting', permission: 'system' },
         children: [
+          {
+            path: '',
+            redirect: to => {
+              const userStore = useUserStore()
+              if (userStore.hasPermission('user')) return '/system/user'
+              if (userStore.hasPermission('role')) return '/system/role'
+              if (userStore.hasPermission('permission')) return '/system/permission'
+              return '/dashboard'
+            }
+          },
           {
             path: 'user',
             name: 'User',

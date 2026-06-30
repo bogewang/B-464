@@ -2,6 +2,16 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { authApi } from '../api'
 
+const PERMISSION_CHILDREN = {
+  system: ['user', 'role', 'permission']
+}
+
+const PERMISSION_PARENTS = {
+  user: 'system',
+  role: 'system',
+  permission: 'system'
+}
+
 export const useUserStore = defineStore('user', () => {
   const user = ref(null)
   const roles = ref([])
@@ -17,6 +27,17 @@ export const useUserStore = defineStore('user', () => {
   const permissionCodes = computed(() => permissions.value.map(p => p.code))
 
   const hasPermission = (code) => {
+    if (isAdmin.value) return true
+    const codes = permissionCodes.value
+    if (codes.includes(code)) return true
+    const parent = PERMISSION_PARENTS[code]
+    if (parent && codes.includes(parent)) return true
+    const children = PERMISSION_CHILDREN[code]
+    if (children && children.some(c => codes.includes(c))) return true
+    return false
+  }
+
+  const hasExactPermission = (code) => {
     if (isAdmin.value) return true
     return permissionCodes.value.includes(code)
   }
@@ -80,6 +101,7 @@ export const useUserStore = defineStore('user', () => {
     nickname,
     permissionCodes,
     hasPermission,
+    hasExactPermission,
     fetchUserInfo,
     login,
     logout,
